@@ -37,7 +37,7 @@ You need an NVIDIA graphics card with at least 6 GB of memory and Python 3.11 or
 python start.py
 ```
 
-The first start installs the packages (about 3 GB), downloads Qwen3-1.7B from Hugging Face (3.4 GB) and adds the add-on. After that it opens in a few seconds at http://127.0.0.1:8014.
+The first start installs the packages (about 3 GB), downloads Qwen3-1.7B from Hugging Face (4.1 GB) and adds the add-on. Keep 15 GB free. After that it opens in a few seconds at http://127.0.0.1:8014.
 
 Six example contracts are included. They were picked because the model got everything in them right, so they show it at its best: the scores above are the honest average.
 

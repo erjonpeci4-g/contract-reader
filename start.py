@@ -3,7 +3,7 @@
 python start.py
 
 First start: installs the Python packages (PyTorch for NVIDIA cards, about 3 GB), downloads Qwen3-1.7B
-from Hugging Face (3.4 GB), adds my trained add-on to it, then opens the page. Nothing leaves your computer
+from Hugging Face (4.1 GB), adds my trained add-on to it, then opens the page. Nothing leaves your computer
 after that: contracts are read on your own graphics card.
 """
 import shutil, subprocess, sys, threading, time, urllib.request, venv, webbrowser
@@ -65,7 +65,7 @@ def download(name):
 def model():
     if (TRAINED / 'model.safetensors').exists():
         return
-    print('Downloading Qwen3-1.7B from Hugging Face (3.4 GB, only the first time)...')
+    print('Downloading Qwen3-1.7B from Hugging Face (4.1 GB, only the first time)...')
     BASE.mkdir(parents=True, exist_ok=True)
     for name in FILES:
         download(name)
