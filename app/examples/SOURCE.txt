@@ -1,0 +1,3 @@
+These six contracts are from the Contract Understanding Atticus Dataset (CUAD) v1 by The Atticus Project,
+licensed under CC BY 4.0: https://www.atticusprojectai.org/cuad
+They are public filings. The files were renamed and not changed otherwise.

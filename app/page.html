@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contract Reader</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23fff' d='M4 2h18v28H4z'/><path fill='%23ffcf33' d='M16 7h14l-4 4 4 4H16z'/><path fill='%23d93f3f' d='M16 18h14l-4 4 4 4H16z'/></svg>">
+<style>
+:root{--desk:#1c3a31;--deep:#142c25;--ink:#1b1f1d;--soft:#5c6561;--line:#dde2df;
+  --time:#ffcf33;--money:#d93f3f;--limits:#2d68d8;--law:#65706b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--desk);color:#fff;font:17px/1.45 "Palatino Linotype",Palatino,"Book Antiqua",serif;min-height:100vh}
+button,label.b{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sheet :focus-visible,.panel :focus-visible{outline-color:var(--ink)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label.b:has(:focus-visible){outline:2px solid #fff;outline-offset:3px}
+h1,h2{font-weight:400;letter-spacing:-.01em;text-wrap:balance}
+.time{--c:var(--time);--t:#1b1f1d}.money{--c:var(--money);--t:#fff}.limits{--c:var(--limits);--t:#fff}.law{--c:var(--law);--t:#fff}
+label.b.main{background:#fff;color:var(--ink);padding:10px 20px}
+.plain{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.flag{background:var(--c);color:var(--t);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%);
+  height:30px;padding:0 18px 0 11px;font-size:16px;line-height:31px;white-space:nowrap}
+
+/* start */
+#start{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);align-items:center;gap:6vw;padding:6vh 8vw;overflow:hidden}
+#start h1{font-size:clamp(44px,6vw,84px);line-height:1;margin-bottom:24px}
+#start p{font-size:21px;max-width:26em;margin-bottom:36px}
+.row{display:flex;flex-wrap:wrap;gap:16px 26px;align-items:center}
+.stack{position:relative;background:#fff;aspect-ratio:8.5/11;max-height:78vh;justify-self:center;width:min(100%,calc(78vh*.77));padding:11%}
+.stack i{display:block;height:1.3%;background:#d8dedb;margin-bottom:3.1%}
+.stack i.m{background:var(--c);height:2%}
+.stack .flag{position:absolute;left:calc(100% - 26px)}
+
+/* all contracts */
+header{display:flex;align-items:center;gap:26px;padding:26px 36px}
+header h1{font-size:30px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#all .wrap{overflow-x:auto;padding:0 36px 60px}
+table{border-collapse:separate;border-spacing:0 8px;width:100%;min-width:1180px;table-layout:fixed}
+th{font-weight:400;text-align:left;vertical-align:bottom;font-size:15px;line-height:1.2;padding:0 8px 4px 0}
+th.g{padding:0 10px 8px 0}th.g span{display:block;border-bottom:4px solid var(--c);font-size:18px;padding-bottom:5px}
+td{background:#fff;color:var(--ink);height:62px;padding:0}
+td.name{width:270px;padding:0}
+td.name button{display:block;width:100%;padding:8px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:62px}
+td.name button:hover,td.name a:hover{text-decoration:underline;text-underline-offset:4px}
+td .flag{transition:transform .15s}td .flag:hover,td .flag:focus-visible{transform:translateX(4px)}
+td.say{padding:0 16px;color:var(--soft)}
+.bar{height:6px;background:var(--line);max-width:420px}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s linear}
+.none{color:#a5aeaa;padding-left:10px}
+#peek{position:fixed;z-index:9;width:360px;background:#fff;color:var(--ink);padding:14px 16px;border-top:6px solid var(--c);box-shadow:0 14px 40px #0007;pointer-events:none;font-size:16px}
+#peek p{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+
+/* one contract */
+#one{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#pages{overflow:hidden auto;padding:4px 190px 80px 36px;scrollbar-color:#ffffff55 transparent}
+.sheet{position:relative;background:#fff;margin:0 auto 22px;max-width:860px}
+.sheet img{display:block;width:100%;height:100%}
+.sheet b{position:absolute;background:var(--c);opacity:.38;mix-blend-mode:multiply;transition:opacity .2s}
+.sheet b.limits,.sheet b.money,.sheet b.law{opacity:.24}
+.sheet b.time.on{opacity:.65}.sheet b.limits.on,.sheet b.money.on,.sheet b.law.on{opacity:.42}
+.sheet .flag{position:absolute;left:calc(100% - 12px);z-index:2;transition:transform .15s}
+.sheet .flag.on,.sheet .flag:hover{transform:translateX(8px)}
+.panel{background:#fff;color:var(--ink);overflow-y:auto;padding:22px 24px 40px}
+.item{padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.item .flag{display:inline-block;margin-left:-24px;padding-left:24px;margin-bottom:10px}
+.item q{display:block;quotes:none;cursor:pointer;margin-bottom:10px;overflow-wrap:break-word}
+.item q span{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.item .flag{transition:padding .15s}.item.on .flag{padding-left:34px}
+.item.wrong q,.item.wrong .flag{opacity:.4;text-decoration:line-through}
+.acts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--soft);font-size:16px}
+.acts button:hover{color:var(--ink)}.acts .set{color:var(--ink);font-weight:700}.acts span{margin-right:auto}
+.nothing{color:var(--soft)}.nothing strong{display:block;color:var(--ink);font-weight:400}
+
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:12px 20px;display:flex;gap:22px;box-shadow:0 14px 40px #0007;z-index:10}
+#drop{position:fixed;inset:14px;border:3px dashed #fff;background:#1c3a31e8;display:grid;place-items:center;font-size:44px;z-index:20;pointer-events:none}
+[hidden]{display:none!important}
+@media(max-width:900px){
+  #start{grid-template-columns:1fr;padding:48px 24px}.stack{width:70%;justify-self:start}
+  header{padding:18px;gap:16px;flex-wrap:wrap}header h1{font-size:24px;flex-basis:100%}#all .wrap{padding:0 18px 40px}
+  .two{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}#pages{padding:0 44px 30px 12px}
+  .sheet .flag{font-size:0;padding:0;width:38px;height:22px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section id="start" hidden>
+  <div>
+    <h1>Contract Reader</h1>
+    <p>Finds the end dates, penalties and limits in your contracts and marks them on the page. Everything stays on this computer.</p>
+    <div class="row">
+      <label class="b main">Add contracts<input type="file" accept=".pdf" multiple></label>
+      <button class="plain" data-do="examples">Try six real ones</button>
+    </div>
+  </div>
+  <div class="stack" aria-hidden="true" id="stack"></div>
+</section>
+
+<section id="all" hidden>
+  <header>
+    <h1>Contract Reader</h1>
+    <label class="b plain">Add a folder<input type="file" webkitdirectory></label>
+    <label class="b main">Add contracts<input type="file" accept=".pdf" multiple></label>
+  </header>
+  <div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+</section>
+
+<section id="one" hidden>
+  <header>
+    <button class="plain" data-do="home">All contracts</button>
+    <h1 id="name"></h1>
+    <button class="plain" data-do="remove">Remove</button>
+    <button class="plain" data-do="prev">Previous</button>
+    <button class="plain" data-do="next">Next</button>
+  </header>
+  <div class="two"><div id="pages" tabindex="-1"></div><aside class="panel" id="panel"></aside></div>
+</section>
+
+<div id="peek" hidden><p></p></div>
+<div id="toast" role="status" hidden><span></span><button class="plain">Undo</button></div>
+<div id="drop" hidden>Drop your contracts</div>
+
+<script>
+const GROUPS = [['time','Time',['end','renewal','notice','leave']],['money','Money',['cap','penalty']],
+                ['limits','Limits',['compete','exclusive','assign']],['law','Law',['law']]]
+const ORDER = GROUPS.flatMap(g => g[2].map(id => [id, g[0]]))
+const $ = id => document.getElementById(id)
+const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)
+let S = null, shown = '', removed = new Set(), names = {}
+
+const api = async (url, method = 'GET', body) => {
+  const r = await fetch('/api/' + url, {method, body})
+  if (!r.ok) throw Error(r.status)
+  return r.json()
+}
+const list = () => S.contracts.filter(c => !removed.has(c.id))
+const place = () => { const [, id, clause, n] = location.hash.split('/'); return {id, clause, n: +n || 0} }
+const go = (id, clause, n) => location.hash = id ? '/' + [id, clause, n].filter(x => x !== undefined).join('/') : ''
+const best = (c, id) => (c.clauses[id] || []).map((p, n) => ({...p, n})).find(p => p.mark !== 'wrong')
+
+async function refresh() {
+  try { S = await api('state'); S.clauses.forEach(c => names[c.id] = c.name); draw() } catch {}
+  clearTimeout(refresh.t)
+  const busy = !S || S.model.state === 'loading' || S.contracts.some(c => ['waiting', 'reading'].includes(c.state))
+  refresh.t = setTimeout(refresh, busy ? 700 : 5000)
+}
+
+function draw() {
+  if (!S) return
+  const {id} = place(), c = list().find(c => c.id === id && c.state === 'done')
+  $('start').hidden = !!list().length; $('all').hidden = !list().length || !!c; $('one').hidden = !c
+  document.title = c ? c.name + ' · Contract Reader' : 'Contract Reader'
+  $('peek').hidden = true
+  if (c) drawOne(c); else { shown = ''; if (list().length) drawAll() }
+}
+
+function drawAll() {
+  const head = `<tr><th style="width:270px"></th>${GROUPS.map(g => `<th class="g ${g[0]}" colspan="${g[2].length}"><span>${g[1]}</span></th>`).join('')}</tr>
+    <tr><th></th>${ORDER.map(([id]) => `<th>${names[id]}</th>`).join('')}</tr>`
+  if ($('head').dataset.v !== head) { $('head').innerHTML = head; $('head').dataset.v = head }
+  const rows = list().map(c => {
+    const name = esc(c.name)
+    if (c.state === 'done') return `<tr><td class="name"><button data-go="${c.id}" title="${name}">${name}</button></td>${ORDER.map(([id, g]) => {
+      const p = best(c, id)
+      return `<td>${p ? `<button class="flag ${g}" data-go="${c.id}/${id}/${p.n}" aria-label="${names[id]}, page ${p.page}">${p.mark ? '✓ ' : ''}p. ${p.page}</button>` : '<span class="none" aria-label="Nothing found">–</span>'}</td>`}).join('')}</tr>`
+    const say = c.state === 'failed' ? `${esc(c.problem)} <button class="plain" data-remove="${c.id}">Remove</button>`
+      : c.state === 'reading' ? `<div class="bar" role="progressbar" aria-label="Reading" aria-valuenow="${Math.round(c.progress * 100)}"><i style="width:${c.progress * 100}%"></i></div>`
+      : S.model.state === 'loading' ? 'Starting the model' : S.model.state === 'failed' ? 'The model could not start: ' + esc(S.model.problem) : 'Waiting'
+    return `<tr><td class="name"><button disabled style="cursor:default;text-decoration:none">${name}</button></td><td class="say" colspan="10">${say}</td></tr>`
+  })
+  // Only rows that changed are drawn again, so nothing loses focus while others are being read.
+  const body = $('rows')
+  while (body.children.length > rows.length) body.lastChild.remove()
+  rows.forEach((html, i) => {
+    let tr = body.children[i]
+    if (!tr) tr = body.insertRow()
+    if (tr.v !== html) { tr.innerHTML = html.replace(/^<tr>|<\/tr>$/g, ''); tr.v = html }
+  })
+}
+
+function drawOne(c) {
+  const {clause, n} = place(), version = JSON.stringify(c.clauses)
+  if (shown !== c.id) {
+    $('name').textContent = c.name
+    $('pages').innerHTML = c.pages.map((h, i) => `<div class="sheet" style="aspect-ratio:1/${h}"><img loading="lazy" alt="Page ${i + 1}" src="/api/contracts/${c.id}/pages/${i + 1}"><div></div></div>`).join('')
+    $('pages').scrollTop = $('panel').scrollTop = 0
+  }
+  if (shown !== c.id || drawOne.version !== version) {
+    const marks = c.pages.map(() => ''), flags = c.pages.map(() => [])
+    const found = [], none = []
+    for (const [id, g] of ORDER) {
+      const places = c.clauses[id]
+      if (!places.length) { none.push(names[id]); continue }
+      places.forEach((p, k) => {
+        if (p.mark !== 'wrong') p.boxes.forEach((b, j) => {
+          const key = `data-key="${id}/${k}"`
+          marks[b.page - 1] += b.at.map(([x, y, w, h]) => `<b class="${g}" ${key} style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></b>`).join('')
+          if (!j && b.at.length) flags[b.page - 1].push({y: Math.min(...b.at.map(a => a[1])), g, key, go: `${c.id}/${id}/${k}`, name: names[id]})
+        })
+        found.push(`<div class="item ${p.mark || ''}" data-key="${id}/${k}"><button class="flag ${g}" data-go="${c.id}/${id}/${k}">${names[id]}${k ? ', also here' : ''}</button>
+          <q data-go="${c.id}/${id}/${k}"><span>${esc(p.text)}</span></q>
+          <div class="acts"><span>Page ${p.page}</span>${['right', 'wrong'].map(m => `<button class="${p.mark === m ? 'set' : ''}" aria-pressed="${p.mark === m}" data-mark="${id}/${k}/${m}">${m === 'right' ? 'Right' : 'Wrong'}</button>`).join('')}</div></div>`)
+      })
+    }
+    document.querySelectorAll('.sheet>div').forEach((el, i) => {
+      const tall = el.parentNode.clientHeight || 1000; let last = -99
+      el.innerHTML = marks[i] + flags[i].sort((a, b) => a.y - b.y).map(f => {
+        last = Math.max(f.y * tall - 4, last + 34)
+        return `<button class="flag ${f.g}" ${f.key} data-go="${f.go}" style="top:${last / tall * 100}%">${f.name}</button>`
+      }).join('')
+    })
+    $('panel').innerHTML = found.join('') + (none.length ? `<div class="nothing"><strong>Nothing found for</strong>${none.join(', ').toLowerCase()}.<br>It misses about 1 clause in 8, so check these yourself.</div>` : '')
+    drawOne.version = version
+  }
+  shown = c.id
+  const key = clause ? clause + '/' + n : ''
+  if (drawOne.key !== c.id + key) {
+    drawOne.key = c.id + key
+    const on = [...document.querySelectorAll('#one [data-key]')].filter(e => (e.classList.toggle('on', e.dataset.key === key), e.dataset.key === key))
+    const spot = on.find(e => e.tagName === 'B'), item = on.find(e => e.classList.contains('item'))
+    if (spot) { const box = $('pages'); box.scrollTo({top: box.scrollTop + spot.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * .3, behavior: 'smooth'}) }
+    if (item) { const r = item.getBoundingClientRect(), p = $('panel').getBoundingClientRect(); if (r.top < p.top || r.bottom > p.bottom) $('panel').scrollTo({top: $('panel').scrollTop + r.top - p.top - 22, behavior: 'smooth'}) }
+  } else document.querySelectorAll('#one [data-key]').forEach(e => e.classList.toggle('on', e.dataset.key === key))
+}
+
+function remove(id) {
+  remove.now?.()
+  const name = S.contracts.find(c => c.id === id).name
+  removed.add(id); go(); draw()
+  $('toast').hidden = false; $('toast').firstElementChild.textContent = `${name} removed`
+  const done = async () => { clearTimeout(t); remove.now = null; $('toast').hidden = true; await api('contracts/' + id, 'DELETE').catch(() => {}) }
+  const t = setTimeout(done, 7000); remove.now = done
+  $('toast').lastElementChild.onclick = () => { clearTimeout(t); remove.now = null; removed.delete(id); $('toast').hidden = true; draw() }
+}
+
+async function send(files) {
+  for (const f of [...files].filter(f => /\.pdf$/i.test(f.name))) await api('contracts?name=' + encodeURIComponent(f.name), 'POST', f)
+  go(); refresh()
+}
+async function walk(entry) {
+  if (entry.isFile) return [await new Promise((ok, no) => entry.file(ok, no))]
+  const reader = entry.createReader(), out = []
+  for (;;) { const some = await new Promise((ok, no) => reader.readEntries(ok, no)); if (!some.length) return out; for (const e of some) out.push(...await walk(e)) }
+}
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-go],[data-do],[data-mark],[data-remove]'); if (!el) return
+  const {go: to, do: act, mark, remove: gone} = el.dataset
+  if (to) go(...to.split('/'))
+  if (gone) remove(gone)
+  if (mark) {
+    const [id, k, m] = mark.split('/'), c = S.contracts.find(c => c.id === place().id), p = c.clauses[id][k]
+    p.mark = p.mark === m ? null : m; draw()
+    document.querySelector(`[data-mark="${mark}"]`).focus()
+    await api(`contracts/${c.id}/clauses/${id}/${k}`, 'PUT', JSON.stringify({mark: p.mark})).catch(refresh)
+  }
+  if (act === 'home') go()
+  if (act === 'examples') { await api('examples', 'POST'); refresh() }
+  if (act === 'remove') remove(place().id)
+  if (act === 'next' || act === 'prev') {
+    const done = list().filter(c => c.state === 'done'), i = done.findIndex(c => c.id === place().id)
+    go(done[(i + (act === 'next' ? 1 : -1) + done.length) % done.length].id)
+  }
+})
+document.querySelectorAll('input[type=file]').forEach(i => i.onchange = () => { const f = [...i.files]; i.value = ''; send(f) })
+const peek = e => {
+  const el = e.target.closest?.('td .flag'); if (!el) { $('peek').hidden = true; return }
+  const [id, clause, n] = el.dataset.go.split('/'), r = el.getBoundingClientRect(), p = $('peek')
+  p.className = el.classList[1]; p.firstElementChild.textContent = S.contracts.find(c => c.id === id).clauses[clause][n].text
+  p.hidden = false
+  p.style.left = Math.min(r.left, innerWidth - 376) + 'px'
+  p.style.top = (r.bottom + 10 + p.offsetHeight > innerHeight ? r.top - 10 - p.offsetHeight : r.bottom + 10) + 'px'
+}
+document.addEventListener('mouseover', peek); document.addEventListener('focusin', peek)
+let depth = 0
+addEventListener('dragenter', () => { depth++; $('drop').hidden = false })
+addEventListener('dragleave', () => { if (!--depth) $('drop').hidden = true })
+addEventListener('dragover', e => e.preventDefault())
+addEventListener('drop', async e => {
+  e.preventDefault(); depth = 0; $('drop').hidden = true
+  const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean)
+  send((await Promise.all(entries.map(walk))).flat())
+})
+addEventListener('hashchange', draw)
+addEventListener('pagehide', () => remove.now && remove.now())
+
+// The drawing on the first screen: one page with a flag at each marked line
+const art = {6: 'time', 13: 'money', 20: 'limits', 26: 'law'}, label = {time: 'End date', money: 'Penalties', limits: 'Exclusivity', law: 'Governing law'}
+$('stack').innerHTML = [...Array(30)].map((_, i) => `<i class="${art[i] ? 'm ' + art[i] : ''}" style="width:${i % 7 === 6 && !art[i] ? 55 : 100}%"></i>`).join('')
+requestAnimationFrame(() => document.querySelectorAll('#stack .m').forEach(i => {
+  const f = document.createElement('span'); f.className = 'flag ' + i.classList[1]; f.textContent = label[i.classList[1]]
+  f.style.top = `calc(${(i.offsetTop + i.offsetHeight / 2) / $('stack').clientHeight * 100}% - 15px)`; $('stack').append(f)
+}))
+refresh()
+</script>
+</body>
+</html>
