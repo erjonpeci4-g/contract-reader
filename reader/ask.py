@@ -6,6 +6,7 @@ from tokenizers import Tokenizer
 from engine.cache import Pool
 from engine.engine import Engine
 from engine.model import Qwen3
+from reader import notice
 
 RULES = ("You check contracts for a lawyer. You get one section of a contract, "
          "with its sentences numbered. Use only what the section says.")
@@ -18,6 +19,20 @@ def yes_no(c):
 def which(c):
     return (f"Which sentences {c.question}? Reply with only their numbers, "
             "separated by commas. If there are none, reply None.")
+
+
+SURE, ALSO = 0.0, 2.0  # how sure the model must be of the best place, and of any others
+
+
+def shown(found, clause):
+    """The places worth showing for a clause, surest first."""
+    places = sorted((f for f in found if f["clause"] == clause and f["sentences"]), key=lambda f: -f["score"])
+    return [f for i, f in enumerate(places) if f["score"] >= (ALSO if i else SURE)]
+
+
+def place(clause, part, score, sentences):
+    return dict(clause=clause, part=part, score=score, sentences=[
+        dict(start=s.start, end=s.end, page=s.page, text=s.text) for s in sentences])
 
 
 def opening(texts):
@@ -48,7 +63,7 @@ class Model:
         return self.encode(opening([s.text for s in section])) + self.encode(closing(question))
 
     def run(self, progress=None):
-        total = len(self.engine.waiting)
+        total = len(self.engine.waiting) or 1
         while self.engine.waiting or self.engine.running:
             self.engine.step()
             if progress:
@@ -68,10 +83,28 @@ class Model:
             for i in sorted(range(len(parts)), key=lambda i: -table[i][j])[:top]:
                 asked.append((c, i, table[i][j], self.engine.add(self.prompt(parts[i], which(c)), 60)))
         self.run()
-        return [dict(clause=c.id, part=i, score=score, sentences=[
-            dict(start=s.start, end=s.end, page=s.page, text=s.text)
-            for s in (parts[i][n - 1] for n in numbers(self.tokenizer.decode(r.output), len(parts[i])))])
-            for c, i, score, r in asked]
+        found = [place(c.id, i, score, [parts[i][n - 1] for n in numbers(self.tokenizer.decode(r.output), len(parts[i]))])
+                 for c, i, score, r in asked]
+        return self.find_notice(parts, clauses, found)
+
+    def find_notice(self, parts, clauses, found):
+        """Looks again when a contract renews but the notice shown doesn't say how long it is.
+
+        Next to a renewal the model tends to point at the renewal itself, so here each sentence
+        that could hold the notice period is asked about on its own.
+        """
+        clause = next((c for c in clauses if c.id == "notice"), None)
+        pointed = shown(found, "notice")
+        said = any(notice.says_how_long(" ".join(s["text"] for s in f["sentences"])) for f in pointed)
+        if not clause or said or not shown(found, "renewal"):
+            return found
+        asked = [(i, s, self.engine.add(self.prompt([s], yes_no(clause)), 1, compare=(self.yes, self.no)))
+                 for i, part in enumerate(parts) for s in part if notice.could_be(s.text)]
+        self.run()
+        i, s, r = max(asked, key=lambda x: x[2].score, default=(None, None, None))
+        if r is None or r.score < (notice.POINTED if pointed else notice.NOTHING):
+            return found
+        return [f for f in found if f["clause"] != "notice"] + [place("notice", i, max(r.score, SURE), [s])]
 
 
 def numbers(text, most):

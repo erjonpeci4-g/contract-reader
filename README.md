@@ -11,7 +11,17 @@ Scored once on 100 contracts that were never used for training or tuning (CUAD, 
 | | Clauses found | Right when shown |
 |---|---|---|
 | Qwen3-1.7B before training | 69% | 69% |
-| After my training | **88%** | **87%** |
+| After my training | 88% | 87% |
+| With the second look below | **88%** | **88%** |
+
+**The second look.** The model often pointed at the renewal and missed the notice period when the two were in different sentences. Now, if the notice it found doesn't say how long it is, each sentence that could is asked about on its own.
+
+| Renewal and notice period apart | Before | After |
+|---|---|---|
+| Test contracts, both found | 1 of 5 | **3 of 5** |
+| 24 practice cases I rewrote to split them | 5 | **21** |
+
+Five contracts is a small sample. I noticed the weakness on these same test contracts, but chose the fix and its limits only on practice contracts.
 
 Speed on the same laptop (RTX 4050, 6 GB), same 869 questions about 3 real contracts:
 
@@ -25,6 +35,7 @@ Speed on the same laptop (RTX 4050, 6 GB), same 869 questions about 3 real contr
 
 - **Reading:** the PDF is turned into numbered sentences, keeping the page and position of each, then split into sections.
 - **Asking:** every section is asked about every clause type. The model answers with sentence numbers, never its own words, so every quote is the contract's own text.
+- **Checking the notice:** `reader/notice.py` picks the sentences that give a length of time near a renewal, and the model judges each one alone.
 - **Training:** LoRA on 341 contracts (70 minutes on the laptop). Companies in the test contracts were left out.
 - **Engine:** many questions at once, GPU memory in blocks, each section read once however many questions are asked about it, and guessing ahead from the contract's own text when copying.
 - **Download size:** the training ships as a 33 MB add-on that is added to the original Qwen3-1.7B on first start. On the 40 development contracts it scores exactly the same as the full trained model.

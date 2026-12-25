@@ -20,7 +20,6 @@ HERE = Path(__file__).resolve().parent
 STORE = HERE / "data/app"
 MODEL = HERE / "models/contract-reader"
 PORT = 8014
-SURE, ALSO = 0.0, 2.0  # how sure the model must be of the best place, and of any others
 
 app = FastAPI()
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -66,6 +65,7 @@ def get(id):
 # Reading
 
 def read(reader, c):
+    from reader.ask import shown
     path = STORE / f"{c['id']}.pdf"
     try:
         pages = read_pages(path)
@@ -83,12 +83,10 @@ def read(reader, c):
     seconds = time.perf_counter() - started
     clauses = {}
     for clause in CLAUSES:
-        places = sorted((f for f in found if f["clause"] == clause.id and f["sentences"]), key=lambda f: -f["score"])
-        places = [f for i, f in enumerate(places) if f["score"] >= (ALSO if i else SURE)]
         clauses[clause.id] = [dict(
             page=f["sentences"][0]["page"], text=" ".join(s["text"] for s in f["sentences"]), mark=None,
             boxes=[dict(page=n, at=boxes(path, pages, [s for s in f["sentences"] if s["page"] == n]))
-                   for n in sorted({s["page"] for s in f["sentences"]})]) for f in places]
+                   for n in sorted({s["page"] for s in f["sentences"]})]) for f in shown(found, clause.id)]
     return dict(state="done", progress=1, seconds=round(seconds, 1), pages=shapes(path), clauses=clauses)
 
 

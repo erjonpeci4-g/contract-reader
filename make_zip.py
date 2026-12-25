@@ -10,7 +10,7 @@ HERE = Path(__file__).parent
 FILES = ['start.py', 'app.py', 'requirements.txt', 'README.md', 'app/page.html',
          'models/contract-reader-lora.safetensors', 'train/merge.py',
          *[f'engine/{f}' for f in ('__init__.py', 'cache.py', 'engine.py', 'model.py')],
-         *[f'reader/{f}' for f in ('__init__.py', 'ask.py', 'clauses.py', 'contract.py', 'places.py')],
+         *[f'reader/{f}' for f in ('__init__.py', 'ask.py', 'clauses.py', 'contract.py', 'notice.py', 'places.py')],
          *[str(p.relative_to(HERE)).replace('\\', '/') for p in sorted((HERE / 'app/examples').iterdir())]]
 
 out = HERE / 'dist' / 'contract-reader.zip'
